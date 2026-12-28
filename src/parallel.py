@@ -1,8 +1,10 @@
 from itertools import combinations
 from multiprocessing import Process, Value, Event
 from time import monotonic
-from src.generator import generate_schedules
 from src.rules import is_valid_assignment
+from src.results import create_result_file
+from src.worker import worker
+from src.diagnostics import create_log_directory, log_event
 
 
 def split_tasks(doctors, shifts, rules, target, deadline=None):
@@ -26,54 +28,10 @@ def split_tasks(doctors, shifts, rules, target, deadline=None):
     return tasks
 
 
-def worker(doctors, shifts, rules, tasks, counter, total, pause_event,
-           stop_event, timeout_event, limit, deadline):
-
-    def check_timeout():
-        if deadline is not None and monotonic() >= deadline:
-            timeout_event.set()
-            stop_event.set()
-            pause_event.set()
-            return True
-
-        return False
-
-    def should_continue():
-        while not stop_event.is_set():
-            if check_timeout():
-                return False
-
-            if pause_event.is_set():
-                return True
-
-            pause_event.wait(0.05)
-
-        return False
-
-    for task in tasks:
-        for schedule in generate_schedules(
-            doctors, shifts, rules, task, should_continue
-        ):
-            with total.get_lock():
-                if stop_event.is_set() or check_timeout():
-                    return
-
-                if limit is not None and total.value >= limit:
-                    return
-
-                counter.value += 1
-                total.value += 1
-
-                if limit is not None and total.value >= limit:
-                    stop_event.set()
-                    pause_event.set()
-                    return
-
-
 class ParallelPlanner:
 
     def __init__(self, doctors, shifts, rules, worker_count,
-                 mode="all", limit=None, timeout=None):
+                 mode="all", limit=None, timeout=None, save_limit=20):
 
         if worker_count < 1:
             raise ValueError("Worker count must be positive")
@@ -87,6 +45,9 @@ class ParallelPlanner:
         if mode == "timeout" and (timeout is None or timeout <= 0):
             raise ValueError("Timeout must be positive")
 
+        if save_limit < 0:
+            raise ValueError("Save limit cannot be negative")
+
         self.doctors = doctors
         self.shifts = shifts
         self.rules = rules
@@ -94,14 +55,24 @@ class ParallelPlanner:
         self.mode = mode
         self.limit = limit if mode == "limit" else None
         self.timeout = timeout if mode == "timeout" else None
+        self.save_limit = save_limit
+        self.result_path = None
+        self.log_directory = None
 
         self.workers = []
         self.counters = []
+        self.checks = []
+        self.paused_events = []
+
         self.total = Value("Q", 0)
         self.pause_event = Event()
         self.stop_event = Event()
         self.timeout_event = Event()
         self.started = False
+
+    def log(self, message):
+        if self.log_directory is not None:
+            log_event(self.log_directory / "main.log", message)
 
     def is_running(self):
         return any(process.is_alive() for process in self.workers)
@@ -115,6 +86,9 @@ class ParallelPlanner:
 
         self.workers = []
         self.counters = []
+        self.checks = []
+        self.paused_events = []
+
         self.total = Value("Q", 0)
         self.pause_event = Event()
         self.stop_event = Event()
@@ -127,6 +101,15 @@ class ParallelPlanner:
         if self.timeout is not None:
             deadline = monotonic() + self.timeout
 
+        self.result_path = create_result_file()
+        self.log_directory = create_log_directory(self.result_path)
+
+        self.log(
+            f"START mode={self.mode} doctors={len(self.doctors)} "
+            f"shifts={len(self.shifts)} workers={self.worker_count} "
+            f"limit={self.limit} timeout={self.timeout}"
+        )
+
         tasks = split_tasks(
             self.doctors, self.shifts, self.rules,
             self.worker_count, deadline
@@ -135,6 +118,7 @@ class ParallelPlanner:
         if tasks is None:
             self.timeout_event.set()
             self.stop_event.set()
+            self.log("TIMEOUT during task preparation")
             print("Timeout reached")
             return
 
@@ -142,6 +126,9 @@ class ParallelPlanner:
 
         for i in range(count):
             counter = Value("Q", 0)
+            checks = Value("Q", 0)
+            paused_event = Event()
+            name = f"worker_{i + 1}"
 
             process = Process(
                 target=worker,
@@ -156,21 +143,31 @@ class ParallelPlanner:
                     self.stop_event,
                     self.timeout_event,
                     self.limit,
-                    deadline
+                    deadline,
+                    self.result_path,
+                    self.save_limit,
+                    checks,
+                    paused_event,
+                    self.log_directory / f"{name}.log"
                 ),
-                name=f"worker_{i + 1}"
+                name=name
             )
 
             process.start()
 
             self.workers.append(process)
             self.counters.append(counter)
+            self.checks.append(checks)
+            self.paused_events.append(paused_event)
+
+            self.log(f"PROCESS START name={name} pid={process.pid}")
 
         print(f"Started {count} processes")
 
     def pause(self):
         if self.is_running():
             self.pause_event.clear()
+            self.log("PAUSE requested")
             print("Pause requested")
         else:
             print("No active calculation")
@@ -178,11 +175,14 @@ class ParallelPlanner:
     def resume(self):
         if self.is_running():
             self.pause_event.set()
+            self.log("RESUME requested")
             print("Calculation resumed")
         else:
             print("No active calculation")
 
     def stop(self):
+        self.log("STOP requested")
+
         self.stop_event.set()
         self.pause_event.set()
 
@@ -190,11 +190,15 @@ class ParallelPlanner:
             process.join(timeout=0.5)
 
             if process.is_alive():
+                self.log(f"PROCESS TERMINATED name={process.name}")
                 process.terminate()
 
             process.join()
 
+        self.log("STOP completed")
+
     def restart(self):
+        self.log("RESTART requested")
         self.stop()
         self.start()
 
@@ -209,14 +213,18 @@ class ParallelPlanner:
 
         print(f"Mode: {self.mode.upper()}")
 
-        for process, count in zip(self.workers, counts):
+        for process, count, checks, paused in zip(
+            self.workers, counts, self.checks, self.paused_events
+        ):
             if process.is_alive():
                 if self.stop_event.is_set():
                     state = "Stopping"
-                elif self.pause_event.is_set():
-                    state = "Running"
-                else:
+                elif paused.is_set():
+                    state = "Paused"
+                elif not self.pause_event.is_set():
                     state = "Pause requested"
+                else:
+                    state = "Running"
             elif process.exitcode == 0:
                 state = "Finished"
             else:
@@ -224,16 +232,23 @@ class ParallelPlanner:
 
             print(
                 f"{process.name}: PID={process.pid}, "
-                f"state={state}, schedules={count}"
+                f"state={state}, schedules={count}, checks={checks.value}"
             )
 
-        print(f"Found schedules: {total}")
+        saved = total if self.save_limit == 0 else min(total, self.save_limit)
 
-        if self.timeout_event.is_set():
+        print(f"Found schedules: {total}")
+        print(f"Saved schedules: {saved}")
+        print(f"Results file: {self.result_path}")
+        print(f"Logs: {self.log_directory}")
+
+        self.log(f"STATUS schedules={total} saved={saved}")
+
+        if any(process.exitcode not in [None, 0] for process in self.workers):
+            print("Calculation failed")
+        elif self.timeout_event.is_set():
             print("Timeout reached")
         elif self.limit is not None and total >= self.limit:
             print("Limit reached")
-        elif any(process.exitcode not in [None, 0] for process in self.workers):
-            print("Calculation failed")
         elif not self.is_running():
             print("Calculation completed")

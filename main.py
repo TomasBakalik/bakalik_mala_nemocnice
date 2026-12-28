@@ -1,6 +1,7 @@
 from pathlib import Path
 from src.configuration import load_config
 from src.parallel import ParallelPlanner
+from src.results import show_schedule
 
 
 def main():
@@ -35,8 +36,16 @@ def main():
         print("Invalid mode")
         return
 
+    default_save_limit = limit if mode == "limit" else 20
+
+    saved_input = input(
+        f"Maximum saved schedules [{default_save_limit}, 0=all]: "
+    )
+
+    save_limit = int(saved_input) if saved_input else default_save_limit
+
     planner = ParallelPlanner(
-        doctors, shifts, rules, worker_count, mode, limit, timeout
+        doctors, shifts, rules, worker_count, mode, limit, timeout, save_limit
     )
 
     try:
@@ -48,6 +57,7 @@ def main():
             print("4. Resume")
             print("5. Restart")
             print("6. Exit")
+            print("7. Show schedule")
 
             choice = input("Select option: ")
 
@@ -63,6 +73,9 @@ def main():
                 planner.restart()
             elif choice == "6":
                 break
+            elif choice == "7":
+                number = int(input("Schedule number: "))
+                show_schedule(planner.result_path, number)
             else:
                 print("Invalid option")
 
