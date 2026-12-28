@@ -1,20 +1,73 @@
 from pathlib import Path
 from src.configuration import load_config
-from src.generator import generate_schedules
+from src.parallel import ParallelPlanner
 
 
 def main():
-    path = Path(__file__).resolve().parent / "config" / "hospital.json"
-    doctors, shifts, rules = load_config(path)
+    directory = Path(__file__).resolve().parent / "config"
 
-    input("Press Enter to start calculation...")
+    filename = input("Configuration file [hospital.json]: ").strip()
 
-    count = 0
+    if not filename:
+        filename = "hospital.json"
 
-    for schedule in generate_schedules(doctors, shifts, rules):
-        count += 1
+    doctors, shifts, rules = load_config(directory / filename)
 
-    print(f"Found schedules: {count}")
+    worker_count = int(input("Number of processes: "))
+
+    print("\n1. ALL")
+    print("2. LIMIT")
+    print("3. TIMEOUT")
+
+    mode_choice = input("Select calculation mode: ")
+
+    mode = "all"
+    limit = None
+    timeout = None
+
+    if mode_choice == "2":
+        mode = "limit"
+        limit = int(input("Maximum schedules: "))
+    elif mode_choice == "3":
+        mode = "timeout"
+        timeout = float(input("Timeout in seconds: "))
+    elif mode_choice != "1":
+        print("Invalid mode")
+        return
+
+    planner = ParallelPlanner(
+        doctors, shifts, rules, worker_count, mode, limit, timeout
+    )
+
+    try:
+        while True:
+            print("\n=== HOSPITAL PLANNER ===")
+            print("1. Start")
+            print("2. Status")
+            print("3. Pause")
+            print("4. Resume")
+            print("5. Restart")
+            print("6. Exit")
+
+            choice = input("Select option: ")
+
+            if choice == "1":
+                planner.start()
+            elif choice == "2":
+                planner.status()
+            elif choice == "3":
+                planner.pause()
+            elif choice == "4":
+                planner.resume()
+            elif choice == "5":
+                planner.restart()
+            elif choice == "6":
+                break
+            else:
+                print("Invalid option")
+
+    finally:
+        planner.stop()
 
 
 if __name__ == "__main__":
