@@ -19,5 +19,10 @@
             "required_doctors": 1
         }
     },
-    "rules": []
+    "rules": [
+        {
+            "type": "max_shifts_per_day",
+            "max": 1
+        }
+    ]
 }

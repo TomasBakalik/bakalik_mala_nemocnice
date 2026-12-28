@@ -1,21 +1,20 @@
 from pathlib import Path
 from src.configuration import load_config
+from src.generator import generate_schedules
 
 
 def main():
     path = Path(__file__).resolve().parent / "config" / "hospital.json"
-
     doctors, shifts, rules = load_config(path)
 
-    print("Doctors:")
+    input("Press Enter to start calculation...")
 
-    for doctor in doctors:
-        print(doctor.name)
+    count = 0
 
-    print("\nShifts:")
+    for schedule in generate_schedules(doctors, shifts, rules):
+        count += 1
 
-    for shift in shifts:
-        print(shift.day, shift.shift_type, shift.required_doctors)
+    print(f"Found schedules: {count}")
 
 
 if __name__ == "__main__":
