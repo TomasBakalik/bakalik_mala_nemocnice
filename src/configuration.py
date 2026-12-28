@@ -1,11 +1,14 @@
 import json
 from datetime import date, timedelta
 from src.models import Doctor, Shift
+from src.validation import validate_config
 
 
 def load_config(path):
     with open(path, encoding="utf-8") as file:
         data = json.load(file)
+
+    validate_config(data)
 
     doctors = []
 
