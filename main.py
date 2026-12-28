@@ -1,16 +1,21 @@
-from datetime import date
-from src.models import Doctor, Shift
+from pathlib import Path
+from src.configuration import load_config
 
 
 def main():
-    adam = Doctor("adam", "Adam", {"surgery"})
-    barbora = Doctor("barbora", "Barbora")
+    path = Path(__file__).resolve().parent / "config" / "hospital.json"
 
-    shift = Shift(date(2027, 1, 4), "day", 2, {"surgery": 1})
+    doctors, shifts, rules = load_config(path)
 
-    print(adam)
-    print(barbora)
-    print(shift)
+    print("Doctors:")
+
+    for doctor in doctors:
+        print(doctor.name)
+
+    print("\nShifts:")
+
+    for shift in shifts:
+        print(shift.day, shift.shift_type, shift.required_doctors)
 
 
 if __name__ == "__main__":
