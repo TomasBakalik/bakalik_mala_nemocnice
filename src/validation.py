@@ -188,7 +188,11 @@ def validate_config(data):
     doctor_ids = set()
 
     for doctor in data["doctors"]:
-        check_fields(doctor, ["id", "name"], ["qualifications"])
+        check_fields(
+            doctor,
+            ["id", "name"],
+            ["qualifications", "preferred_shift"]
+        )
 
         require(is_string(doctor["id"]), "Invalid doctor ID")
         require(is_string(doctor["name"]), "Invalid doctor name")
@@ -200,6 +204,11 @@ def validate_config(data):
             isinstance(qualifications, list)
             and all(is_string(item) for item in qualifications),
             "Invalid doctor qualifications"
+        )
+
+        require(
+            doctor.get("preferred_shift") in [None, "day", "night"],
+            "Invalid preferred shift"
         )
 
         doctor_ids.add(doctor["id"])

@@ -72,7 +72,9 @@ def worker(doctors, shifts, rules, tasks, counter, total, pause_event,
                     number = total.value + 1
 
                     if save_limit == 0 or number <= save_limit:
-                        save_schedule(result_path, number, shifts, schedule)
+                        save_schedule(
+                            result_path, number, doctors, shifts, schedule
+                        )
 
                     counter.value += 1
                     total.value = number

@@ -17,7 +17,8 @@ def load_config(path):
             Doctor(
                 item["id"],
                 item["name"],
-                set(item.get("qualifications", []))
+                set(item.get("qualifications", [])),
+                item.get("preferred_shift")
             )
         )
 

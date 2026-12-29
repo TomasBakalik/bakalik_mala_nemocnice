@@ -7,6 +7,7 @@ class Doctor:
     id: str
     name: str
     qualifications: set[str] = field(default_factory=set)
+    preferred_shift: str | None = None
 
 
 @dataclass

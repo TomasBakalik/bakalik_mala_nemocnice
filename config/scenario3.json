@@ -1,0 +1,68 @@
+{
+    "start_date": "2027-01-04",
+    "days": 7,
+    "doctors": [
+        {"id": "adam", "name": "Adam", "qualifications": ["surgery"]},
+        {"id": "barbora", "name": "Barbora", "qualifications": ["surgery"]},
+        {"id": "cyril", "name": "Cyril", "qualifications": ["surgery"]},
+        {"id": "david", "name": "David"},
+        {"id": "eva", "name": "Eva"},
+        {"id": "filip", "name": "Filip"},
+        {
+            "id": "gabriela",
+            "name": "Gabriela",
+            "qualifications": ["surgery", "intensive_care"]
+        },
+        {
+            "id": "hana",
+            "name": "Hana",
+            "qualifications": ["anesthesiology"]
+        }
+    ],
+    "staffing": {
+        "day": {
+            "required_doctors": 2,
+            "required_qualifications": {"surgery": 1}
+        },
+        "night": {
+            "required_doctors": 2,
+            "required_qualifications": {"surgery": 1}
+        }
+    },
+    "rules": [
+        {
+            "type": "max_shifts_per_day",
+            "max": 1
+        },
+        {
+            "type": "required_companion",
+            "doctor": "david",
+            "companions": ["adam", "gabriela"]
+        },
+        {
+            "type": "forbidden_pair",
+            "doctors": ["barbora", "cyril"]
+        },
+        {
+            "type": "unavailable",
+            "doctors": ["eva"],
+            "weekdays": [1, 3]
+        },
+        {
+            "type": "unavailable",
+            "doctors": ["filip"],
+            "weekdays": [5, 6]
+        },
+        {
+            "type": "forbidden_transition",
+            "doctors": ["gabriela"],
+            "from": "night",
+            "to": "night"
+        },
+        {
+            "type": "unavailable",
+            "doctors": ["hana"],
+            "shift_types": ["night"]
+        }
+    ]
+}

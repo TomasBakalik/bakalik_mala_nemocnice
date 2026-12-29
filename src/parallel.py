@@ -5,6 +5,7 @@ from src.rules import is_valid_assignment
 from src.results import create_result_file
 from src.worker import worker
 from src.diagnostics import create_log_directory, log_event
+from src.precheck import find_impossible_requirement
 
 
 def split_tasks(doctors, shifts, rules, target, deadline=None):
@@ -58,6 +59,7 @@ class ParallelPlanner:
         self.save_limit = save_limit
         self.result_path = None
         self.log_directory = None
+        self.impossible_reason = None
 
         self.workers = []
         self.counters = []
@@ -88,6 +90,7 @@ class ParallelPlanner:
         self.counters = []
         self.checks = []
         self.paused_events = []
+        self.impossible_reason = None
 
         self.total = Value("Q", 0)
         self.pause_event = Event()
@@ -109,6 +112,15 @@ class ParallelPlanner:
             f"shifts={len(self.shifts)} workers={self.worker_count} "
             f"limit={self.limit} timeout={self.timeout}"
         )
+
+        self.impossible_reason = find_impossible_requirement(
+            self.doctors, self.shifts, self.rules
+        )
+
+        if self.impossible_reason is not None:
+            self.log(f"NO SOLUTION: {self.impossible_reason}")
+            print(f"No possible schedule: {self.impossible_reason}")
+            return
 
         tasks = split_tasks(
             self.doctors, self.shifts, self.rules,
@@ -244,7 +256,9 @@ class ParallelPlanner:
 
         self.log(f"STATUS schedules={total} saved={saved}")
 
-        if any(process.exitcode not in [None, 0] for process in self.workers):
+        if self.impossible_reason is not None:
+            print(f"No possible schedule: {self.impossible_reason}")
+        elif any(process.exitcode not in [None, 0] for process in self.workers):
             print("Calculation failed")
         elif self.timeout_event.is_set():
             print("Timeout reached")
