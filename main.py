@@ -154,7 +154,7 @@ def main():
 
             try:
                 if choice == "1":
-                    planner.start()
+                    planner.start(background=True)
                 elif choice == "2":
                     planner.status()
                 elif choice == "3":
@@ -162,7 +162,7 @@ def main():
                 elif choice == "4":
                     planner.resume()
                 elif choice == "5":
-                    planner.restart()
+                    planner.restart(background=True)
                 elif choice == "6":
                     break
                 elif choice == "7":

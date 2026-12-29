@@ -13,11 +13,14 @@ def available_doctors(doctors, shift, rules):
     ]
 
 
-def find_impossible_requirement(doctors, shifts, rules):
+def find_impossible_requirement(doctors, shifts, rules, should_continue=None):
     requirements = {}
     availability = {}
 
     for shift in shifts:
+        if should_continue is not None and not should_continue():
+            return None
+
         available = available_doctors(doctors, shift, rules)
 
         if len(available) < shift.required_doctors:
@@ -51,6 +54,9 @@ def find_impossible_requirement(doctors, shifts, rules):
         daily_limit = min(limits)
 
         for day, required in requirements.items():
+            if should_continue is not None and not should_continue():
+                return None
+
             capacity = sum(
                 min(count, daily_limit)
                 for count in availability[day].values()
