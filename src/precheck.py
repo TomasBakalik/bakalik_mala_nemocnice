@@ -23,8 +23,15 @@ def find_impossible_requirement(doctors, shifts, rules, should_continue=None):
 
         available = available_doctors(doctors, shift, rules)
 
+        shift_name = "denní" if shift.shift_type == "day" else "noční"
+
         if len(available) < shift.required_doctors:
-            return f"{shift.day} {shift.shift_type}: insufficient doctors"
+            return (
+                f"{shift.day}, {shift_name} směna: "
+                f"nedostatek lékařů. "
+                f"Požadováno: {shift.required_doctors}, "
+                f"dostupných: {len(available)}."
+            )
 
         for qualification, minimum in shift.required_qualifications.items():
             count = sum(
@@ -33,7 +40,13 @@ def find_impossible_requirement(doctors, shifts, rules, should_continue=None):
             )
 
             if count < minimum or minimum > shift.required_doctors:
-                return f"{shift.day} {shift.shift_type}: insufficient qualifications"
+                return (
+                    f"{shift.day}, {shift_name} směna: "
+                    f"nesplnitelný požadavek na kvalifikaci {qualification}. "
+                    f"Požadováno: {minimum}, "
+                    f"dostupných kvalifikovaných lékařů: {count}, "
+                    f"počet míst na směně: {shift.required_doctors}."
+                )
 
         requirements[shift.day] = (
             requirements.get(shift.day, 0) + shift.required_doctors
@@ -63,6 +76,10 @@ def find_impossible_requirement(doctors, shifts, rules, should_continue=None):
             )
 
             if required > capacity:
-                return f"{day}: required {required}, available capacity {capacity}"
+                return (
+                    f"{day}: nedostatečná denní kapacita. "
+                    f"Požadováno obsadit {required} míst, "
+                    f"dostupná kapacita: {capacity}."
+                )
 
     return None

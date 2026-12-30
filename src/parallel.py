@@ -36,19 +36,19 @@ class ParallelPlanner:
                  mode="all", limit=None, timeout=None, save_limit=20):
 
         if worker_count < 1:
-            raise ValueError("Worker count must be positive")
+            raise ValueError("Počet procesů musí být kladný.")
 
         if mode not in ["all", "limit", "timeout"]:
-            raise ValueError("Invalid mode")
+            raise ValueError("Neplatný režim výpočtu.")
 
         if mode == "limit" and (limit is None or limit < 1):
-            raise ValueError("Limit must be positive")
+            raise ValueError("Limit řešení musí být kladný.")
 
         if mode == "timeout" and (timeout is None or timeout <= 0):
-            raise ValueError("Timeout must be positive")
+            raise ValueError("Časový limit musí být kladný.")
 
         if save_limit < 0:
-            raise ValueError("Save limit cannot be negative")
+            raise ValueError("Limit ukládání nesmí být záporný.")
 
         self.doctors = doctors
         self.shifts = shifts
@@ -190,7 +190,7 @@ class ParallelPlanner:
 
     def start(self, background=False):
         if self.is_running():
-            print("Calculation is already running")
+            print("Výpočet již probíhá.")
             return
 
         self.stop()
@@ -236,23 +236,23 @@ class ParallelPlanner:
         else:
             self.prepare(deadline)
 
-        print("Calculation started")
+        print("Výpočet byl spuštěn.")
 
     def pause(self):
         if self.is_running():
             self.pause_event.clear()
             self.log("PAUSE requested")
-            print("Pause requested")
+            print("Bylo vyžádáno pozastavení výpočtu.")
         else:
-            print("No active calculation")
+            print("Žádný výpočet právě neprobíhá.")
 
     def resume(self):
         if self.is_running():
             self.pause_event.set()
             self.log("RESUME requested")
-            print("Calculation resumed")
+            print("Výpočet byl obnoven.")
         else:
-            print("No active calculation")
+            print("Žádný výpočet právě neprobíhá.")
 
     def stop(self):
         self.stop_event.set()
@@ -282,7 +282,7 @@ class ParallelPlanner:
 
     def status(self):
         if not self.started:
-            print("Calculation not started")
+            print("Výpočet zatím nebyl spuštěn.")
             return
 
         with self.state_lock:
@@ -296,7 +296,7 @@ class ParallelPlanner:
         lock = self.total.get_lock()
 
         if not lock.acquire(timeout=0.2):
-            print("Status temporarily unavailable")
+            print("Stav výpočtu je dočasně nedostupný.")
             return
 
         try:
@@ -305,52 +305,62 @@ class ParallelPlanner:
         finally:
             lock.release()
 
-        print(f"Mode: {self.mode.upper()}")
+        mode_names = {
+            "all": "Bez omezení",
+            "limit": "Omezený počet řešení",
+            "timeout": "Časový limit"
+        }
+
+        print("\n=== STAV VÝPOČTU ===")
+        print(f"Režim: {mode_names[self.mode]}")
 
         if self.is_preparing():
             if self.pause_event.is_set():
-                print("Preparing tasks")
+                print("Probíhá příprava výpočetních úloh.")
             else:
-                print("Preparation pause requested")
+                print("Bylo vyžádáno pozastavení přípravy.")
+
+        print(f"Počet vytvořených výpočetních procesů: {len(workers)}")
 
         for (process, _, checks, paused), count in zip(workers, counts):
             if process.is_alive():
                 if self.stop_event.is_set():
-                    state = "Stopping"
+                    state = "Ukončuje se"
                 elif paused.is_set():
-                    state = "Paused"
+                    state = "Pozastaven"
                 elif not self.pause_event.is_set():
-                    state = "Pause requested"
+                    state = "Pozastavuje se"
                 else:
-                    state = "Running"
+                    state = "Pracuje"
             elif process.exitcode == 0:
-                state = "Finished"
+                state = "Dokončen"
             else:
-                state = "Failed"
+                state = "Chyba"
 
-            print(
-                f"{process.name}: PID={process.pid}, "
-                f"state={state}, schedules={count}, checks={checks.value}"
-            )
+            print(f"\nProces {process.name} (PID: {process.pid})")
+            print(f"  Stav: {state}")
+            print(f"  Nalezené rozpisy: {count}")
+            print(f"  Kontrolní kroky: {checks.value}")
 
         saved = total if self.save_limit == 0 else min(total, self.save_limit)
 
-        print(f"Found schedules: {total}")
-        print(f"Saved schedules: {saved}")
-        print(f"Results file: {self.result_path}")
-        print(f"Logs: {self.log_directory}")
+        print("\n=== SOUHRN VÝPOČTU ===")
+        print(f"Nalezené rozpisy: {total}")
+        print(f"Uložené rozpisy: {saved}")
+        print(f"Soubor s výsledky: {self.result_path}")
+        print(f"Složka se záznamy: {self.log_directory}")
 
         self.log(f"STATUS schedules={total} saved={saved}")
 
         if self.preparation_error is not None:
-            print(f"Preparation failed: {self.preparation_error}")
+            print(f"\nChyba při přípravě výpočtu: {self.preparation_error}")
         elif self.timeout_event.is_set():
-            print("Timeout reached")
+            print("\nBylo dosaženo časového limitu.")
         elif self.impossible_reason is not None:
-            print(f"No possible schedule: {self.impossible_reason}")
+            print(f"\nNelze sestavit přípustný rozpis: {self.impossible_reason}")
         elif any(process.exitcode not in [None, 0] for process, _, _, _ in workers):
-            print("Calculation failed")
+            print("\nVýpočet skončil chybou.")
         elif self.limit is not None and total >= self.limit:
-            print("Limit reached")
+            print("\nBylo dosaženo požadovaného počtu rozpisů.")
         elif not self.is_running():
-            print("Calculation completed")
+            print("\nVýpočet byl dokončen.")

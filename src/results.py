@@ -4,6 +4,12 @@ from datetime import datetime
 from uuid import uuid4
 
 
+SHIFT_NAMES = {
+    "day": "Denní",
+    "night": "Noční"
+}
+
+
 def create_result_file():
     directory = Path(__file__).resolve().parent.parent / "results"
     directory.mkdir(exist_ok=True)
@@ -65,7 +71,7 @@ def save_schedule(path, number, doctors, shifts, schedule):
 
 def show_schedule(path, number):
     if path is None:
-        print("No results available")
+        print("Zatím nejsou dostupné žádné výsledky.")
         return
 
     with open(path, encoding="utf-8") as file:
@@ -76,37 +82,74 @@ def show_schedule(path, number):
                 break
 
             if result["number"] == number:
-                print(f"\nSchedule {number}:")
+                print(f"\n=== ROZPIS Č. {number} ===")
+
+                print(f"{'Datum':<12} | {'Směna':<8} | Lékaři")
+                print("-" * 50)
 
                 for shift in result["shifts"]:
                     names = ", ".join(
                         doctor["name"] for doctor in shift["doctors"]
                     )
 
-                    print(f"{shift['date']} {shift['type']}: {names}")
+                    shift_name = SHIFT_NAMES[shift["type"]]
+
+                    print(
+                        f"{shift['date']:<12} | "
+                        f"{shift_name:<8} | "
+                        f"{names or 'Bez obsazení'}"
+                    )
 
                 workload = result.get("workload", [])
 
                 if workload:
-                    print("\nDoctor workload:")
+                    print("\n=== VYTÍŽENOST LÉKAŘŮ ===")
+
+                    print(
+                        f"{'Lékař':<20} | {'Denní':>6} | "
+                        f"{'Noční':>6} | {'Celkem':>6} | {'Hodiny':>6}"
+                    )
+
+                    print("-" * 60)
 
                     for item in workload:
                         print(
-                            f"{item['name']}: day={item['day']}, "
-                            f"night={item['night']}, total={item['total']}, "
-                            f"hours={item['hours']}"
+                            f"{item['name']:<20} | "
+                            f"{item['day']:>6} | "
+                            f"{item['night']:>6} | "
+                            f"{item['total']:>6} | "
+                            f"{item['hours']:>6}"
                         )
 
-                        if item.get("preferred_shift"):
-                            print(
-                                f"  Preference: {item['preferred_shift']}, "
-                                f"matched={item['preferred_matches']}/{item['total']}"
-                            )
+                    preferences = [
+                        item for item in workload
+                        if item.get("preferred_shift")
+                    ]
+
+                    if preferences:
+                        print("\n=== PREFERENCE LÉKAŘŮ ===")
+
+                        for item in preferences:
+                            preferred = SHIFT_NAMES[item["preferred_shift"]]
+
+                            print(f"\n{item['name']}")
+                            print(f"  Preferovaná směna: {preferred}")
+
+                            if item["total"] == 0:
+                                print("  Lékař nemá přidělenou žádnou směnu.")
+                            else:
+                                print(
+                                    f"  Směny odpovídající preferenci: "
+                                    f"{item['preferred_matches']}/{item['total']}"
+                                )
 
                     totals = [item["total"] for item in workload]
 
-                    print(f"Workload difference: {max(totals) - min(totals)} shifts")
+                    print(
+                        f"\nRozdíl mezi nejvíce a nejméně "
+                        f"vytíženým lékařem: {max(totals) - min(totals)} směn"
+                    )
 
                 return
 
-    print("Schedule not saved or not found yet")
+    print("Rozpis nebyl uložen nebo dosud nebyl nalezen.")

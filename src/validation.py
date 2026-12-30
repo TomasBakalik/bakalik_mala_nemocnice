@@ -7,13 +7,13 @@ def require(condition, message):
 
 
 def check_fields(data, required, optional=()):
-    require(isinstance(data, dict), "Expected JSON object")
+    require(isinstance(data, dict), "Očekáván JSON objekt.")
 
     missing = set(required) - data.keys()
     extra = data.keys() - set(required) - set(optional)
 
-    require(not missing, f"Missing fields: {', '.join(sorted(missing))}")
-    require(not extra, f"Unknown fields: {', '.join(sorted(extra))}")
+    require(not missing, f"Chybějící položky: {', '.join(sorted(missing))}")
+    require(not extra, f"Neznámé položky: {', '.join(sorted(extra))}")
 
 
 def is_integer(value, minimum=0):
@@ -25,14 +25,14 @@ def is_string(value):
 
 
 def validate_date(value):
-    require(is_string(value), "Invalid date")
+    require(is_string(value), "Neplatné datum.")
 
     try:
         parsed = date.fromisoformat(value)
     except ValueError:
-        raise ValueError(f"Invalid date: {value}") from None
+        raise ValueError(f"Neplatné datum: {value}") from None
 
-    require(parsed.isoformat() == value, f"Invalid date format: {value}")
+    require(parsed.isoformat() == value, f"Neplatný formát data: {value}")
 
 
 def validate_staffing(settings, required=True):
@@ -47,20 +47,20 @@ def validate_staffing(settings, required=True):
     if "required_doctors" in settings:
         require(
             is_integer(settings["required_doctors"]),
-            "Invalid required_doctors"
+            "Neplatný požadovaný počet lékařů (required_doctors)."
         )
 
     qualifications = settings.get("required_qualifications", {})
 
-    require(isinstance(qualifications, dict), "Invalid qualifications")
+    require(isinstance(qualifications, dict), "Neplatné kvalifikace.")
 
     for name, minimum in qualifications.items():
-        require(is_string(name), "Invalid qualification name")
-        require(is_integer(minimum), "Invalid qualification count")
+        require(is_string(name), "Neplatný název kvalifikace.")
+        require(is_integer(minimum), "Neplatný počet kvalifikovaných lékařů.")
 
 
 def validate_rule(rule, doctor_ids):
-    require(isinstance(rule, dict), "Invalid rule")
+    require(isinstance(rule, dict), "Neplatné pravidlo.")
 
     filters = {
         "dates", "except_dates", "weekdays",
@@ -81,7 +81,7 @@ def validate_rule(rule, doctor_ids):
 
     require(
         isinstance(rule_type, str) and rule_type in definitions,
-        f"Unknown rule type: {rule_type}"
+        f"Neznámý typ pravidla: {rule_type}"
     )
 
     required, optional = definitions[rule_type]
@@ -94,55 +94,67 @@ def validate_rule(rule, doctor_ids):
 
             require(
                 isinstance(values, list) and bool(values),
-                f"Invalid {key}"
+                f"Neplatná položka: {key}"
             )
 
             for value in values:
                 require(
                     is_string(value) and value in doctor_ids,
-                    f"Unknown doctor: {value}"
+                    f"Neznámý lékař: {value}"
                 )
 
     if "doctor" in rule:
         require(
             is_string(rule["doctor"]) and rule["doctor"] in doctor_ids,
-            "Unknown doctor"
+            "Neznámý lékař."
         )
 
     if rule_type == "forbidden_pair":
         require(
             len(rule["doctors"]) == 2 and len(set(rule["doctors"])) == 2,
-            "Forbidden pair requires two different doctors"
+            "Zakázaná dvojice musí obsahovat dva různé lékaře."
         )
 
     if rule_type == "required_companion":
         require(
             rule["doctor"] not in rule["companions"],
-            "Doctor cannot be their own companion"
+            "Lékař nemůže být vlastním spolupracovníkem."
         )
 
     for key in ["min", "max"]:
         if key in rule:
-            require(is_integer(rule[key]), f"Invalid {key}")
+            require(is_integer(rule[key]), f"Neplatná hodnota: {key}")
 
     if rule_type == "shift_count":
-        require("min" in rule or "max" in rule, "Missing min or max")
+        require(
+            "min" in rule or "max" in rule,
+            "Chybí minimální nebo maximální počet směn (min nebo max)."
+        )
 
     if "min" in rule and "max" in rule:
-        require(rule["min"] <= rule["max"], "Min cannot exceed max")
+        require(
+            rule["min"] <= rule["max"],
+            "Minimum nesmí být vyšší než maximum."
+        )
 
     if "period" in rule:
-        require(rule["period"] in ["total", "week"], "Invalid period")
+        require(
+            rule["period"] in ["total", "week"],
+            "Neplatné období (period)."
+        )
 
     for key in ["from", "to"]:
         if key in rule:
-            require(rule[key] in ["day", "night"], "Invalid shift type")
+            require(
+                rule[key] in ["day", "night"],
+                f"Neplatný typ směny ({key})."
+            )
 
     if "shift_types" in rule:
         require(
             isinstance(rule["shift_types"], list)
             and all(item in ["day", "night"] for item in rule["shift_types"]),
-            "Invalid shift types"
+            "Neplatné typy směn (shift_types)."
         )
 
     if "weekdays" in rule:
@@ -152,12 +164,12 @@ def validate_rule(rule, doctor_ids):
                 is_integer(day) and day <= 6
                 for day in rule["weekdays"]
             ),
-            "Invalid weekdays"
+            "Neplatné dny v týdnu (weekdays)."
         )
 
     for key in ["dates", "except_dates"]:
         if key in rule:
-            require(isinstance(rule[key], list), f"Invalid {key}")
+            require(isinstance(rule[key], list), f"Neplatná položka: {key}")
 
             for value in rule[key]:
                 validate_date(value)
@@ -169,7 +181,7 @@ def validate_rule(rule, doctor_ids):
     if "start_date" in rule and "end_date" in rule:
         require(
             rule["start_date"] <= rule["end_date"],
-            "Invalid date range"
+            "Neplatný rozsah dat."
         )
 
 
@@ -177,13 +189,23 @@ def validate_config(data):
     check_fields(
         data,
         ["start_date", "days", "doctors", "staffing"],
-        ["rules", "weekend_staffing"]
+        ["rules", "weekend_staffing", "description"]
     )
+
+    if "description" in data:
+        require(
+            isinstance(data["description"], str),
+            "Popis konfigurace (description) musí být text."
+        )
 
     validate_date(data["start_date"])
 
-    require(is_integer(data["days"], 1), "Days must be positive")
-    require(isinstance(data["doctors"], list), "Invalid doctors")
+    require(
+        is_integer(data["days"], 1),
+        "Počet dní musí být kladné celé číslo."
+    )
+
+    require(isinstance(data["doctors"], list), "Neplatný seznam lékařů.")
 
     doctor_ids = set()
 
@@ -194,21 +216,21 @@ def validate_config(data):
             ["qualifications", "preferred_shift"]
         )
 
-        require(is_string(doctor["id"]), "Invalid doctor ID")
-        require(is_string(doctor["name"]), "Invalid doctor name")
-        require(doctor["id"] not in doctor_ids, "Duplicate doctor ID")
+        require(is_string(doctor["id"]), "Neplatné ID lékaře.")
+        require(is_string(doctor["name"]), "Neplatné jméno lékaře.")
+        require(doctor["id"] not in doctor_ids, "Duplicitní ID lékaře.")
 
         qualifications = doctor.get("qualifications", [])
 
         require(
             isinstance(qualifications, list)
             and all(is_string(item) for item in qualifications),
-            "Invalid doctor qualifications"
+            "Neplatné kvalifikace lékaře."
         )
 
         require(
             doctor.get("preferred_shift") in [None, "day", "night"],
-            "Invalid preferred shift"
+            "Neplatná preferovaná směna (preferred_shift)."
         )
 
         doctor_ids.add(doctor["id"])
@@ -227,7 +249,7 @@ def validate_config(data):
 
     rules = data.get("rules", [])
 
-    require(isinstance(rules, list), "Rules must be a list")
+    require(isinstance(rules, list), "Pravidla musí být seznam.")
 
     for rule in rules:
         validate_rule(rule, doctor_ids)
