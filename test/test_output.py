@@ -89,7 +89,8 @@ class TestOutput(unittest.TestCase):
         with redirect_stdout(StringIO()) as output:
             show_schedule(planner.result_path, 1)
 
-        self.assertIn("Schedule 1:", output.getvalue())
+        self.assertIn("=== ROZPIS Č. 1 ===", output.getvalue())
+        self.assertIn("=== VYTÍŽENOST LÉKAŘŮ ===", output.getvalue())
 
     def test_logs(self):
         planner = self.create_planner(2)

@@ -17,7 +17,9 @@ class TestPrecheck(unittest.TestCase):
 
         result = find_impossible_requirement(self.doctors, shifts, [])
 
-        self.assertIn("insufficient doctors", result)
+        self.assertIsNotNone(result)
+        self.assertIn("nedostatek lékařů", result)
+        self.assertIn("Požadováno: 3, dostupných: 2", result)
 
     def test_insufficient_qualifications(self):
         shifts = [
@@ -26,7 +28,10 @@ class TestPrecheck(unittest.TestCase):
 
         result = find_impossible_requirement(self.doctors, shifts, [])
 
-        self.assertIn("insufficient qualifications", result)
+        self.assertIsNotNone(result)
+        self.assertIn("nesplnitelný požadavek na kvalifikaci surgery", result)
+        self.assertIn("Požadováno: 2", result)
+        self.assertIn("dostupných kvalifikovaných lékařů: 1", result)
 
     def test_insufficient_daily_capacity(self):
         shifts = [
@@ -41,7 +46,10 @@ class TestPrecheck(unittest.TestCase):
 
         result = find_impossible_requirement(self.doctors, shifts, rules)
 
-        self.assertIn("required 2, available capacity 1", result)
+        self.assertIsNotNone(result)
+        self.assertIn("nedostatečná denní kapacita", result)
+        self.assertIn("Požadováno obsadit 2 míst", result)
+        self.assertIn("dostupná kapacita: 1", result)
 
     def test_valid_configuration(self):
         shifts = [
