@@ -1,0 +1,31 @@
+{
+  "start_date": "2027-01-04",
+  "days": 2,
+  "doctors": [
+    {
+      "id": "adam",
+      "name": "Adam",
+      "preferred_shift": "day"
+    },
+    {
+      "id": "barbora",
+      "name": "Barbora",
+      "preferred_shift": "night"
+    }
+  ],
+  "staffing": {
+    "day": {
+      "required_doctors": 1
+    },
+    "night": {
+      "required_doctors": 1
+    }
+  },
+  "rules": [
+    {
+      "type": "max_shifts_per_day",
+      "max": 1
+    }
+  ],
+  "description": "Ukázka vyhodnocení vytíženosti a preferovaných směn lékařů."
+}

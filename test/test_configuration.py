@@ -27,7 +27,7 @@ class TestConfiguration(unittest.TestCase):
 
     def load_data(self):
         with TemporaryDirectory() as directory:
-            path = Path(directory) / "hospital.json"
+            path = Path(directory) / "test_config.json"
             path.write_text(json.dumps(self.data), encoding="utf-8")
             return load_config(path)
 
@@ -37,6 +37,21 @@ class TestConfiguration(unittest.TestCase):
         self.assertEqual(len(doctors), 2)
         self.assertEqual(len(shifts), 4)
         self.assertEqual(len(rules), 1)
+
+    def test_description(self):
+        self.data["description"] = "Ukázková konfigurace nemocnice."
+
+        doctors, shifts, rules = self.load_data()
+
+        self.assertEqual(len(doctors), 2)
+        self.assertEqual(len(shifts), 4)
+        self.assertEqual(len(rules), 1)
+
+    def test_invalid_description(self):
+        self.data["description"] = 123
+
+        with self.assertRaises(ValueError):
+            self.load_data()
 
     def test_weekend_staffing(self):
         self.data["start_date"] = "2027-01-08"

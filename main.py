@@ -108,7 +108,7 @@ def configure(directory):
 
         default = next(
             (path.name for path in files
-             if path.name.lower() == "hospital.json"),
+             if path.name.lower() == "01_jednoduche_planovani.json"),
             None
         )
 
