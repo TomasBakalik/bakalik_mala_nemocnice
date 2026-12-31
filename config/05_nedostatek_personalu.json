@@ -1,57 +1,21 @@
 {
+  "description": "Ukázka situace, ve které nelze obsadit všechny požadované směny.",
   "start_date": "2027-01-04",
   "days": 7,
   "doctors": [
-    {
-      "id": "adam",
-      "name": "Adam"
-    },
-    {
-      "id": "barbora",
-      "name": "Barbora"
-    },
-    {
-      "id": "cyril",
-      "name": "Cyril"
-    },
-    {
-      "id": "david",
-      "name": "David"
-    },
-    {
-      "id": "eva",
-      "name": "Eva"
-    },
-    {
-      "id": "filip",
-      "name": "Filip"
-    }
+    {"id": "adam", "name": "Adam"},
+    {"id": "barbora", "name": "Barbora"},
+    {"id": "cyril", "name": "Cyril"},
+    {"id": "david", "name": "David"},
+    {"id": "eva", "name": "Eva"},
+    {"id": "filip", "name": "Filip"}
   ],
   "staffing": {
-    "day": {
-      "required_doctors": 2
-    },
-    "night": {
-      "required_doctors": 2
-    }
+    "day": {"required_doctors": 2},
+    "night": {"required_doctors": 2}
   },
   "rules": [
-    {
-      "type": "max_shifts_per_day",
-      "max": 1
-    },
-    {
-      "type": "unavailable",
-      "doctors": [
-        "adam",
-        "barbora",
-        "cyril",
-        "david"
-      ],
-      "weekdays": [
-        4
-      ]
-    }
-  ],
-  "description": "Ukázka situace, ve které nelze obsadit všechny požadované směny."
+    {"type": "max_shifts_per_day", "max": 1},
+    {"type": "unavailable", "doctors": ["adam", "barbora", "cyril", "david"], "weekdays": [4]}
+  ]
 }

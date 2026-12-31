@@ -137,6 +137,64 @@ class TestRules(unittest.TestCase):
 
         self.assertEqual(len(self.generate(shifts, rules)), 1)
 
+    def test_weekly_shift_count_interval(self):
+        shifts = [
+            Shift(date(2027, 1, 4), "day", 1),
+            Shift(date(2027, 1, 11), "day", 1)
+        ]
+
+        rules = [{
+            "type": "shift_count",
+            "doctors": ["adam"],
+            "period": "week",
+            "start_date": "2027-01-04",
+            "end_date": "2027-01-10",
+            "min": 1
+        }]
+
+        schedules = self.generate(shifts, rules)
+
+        self.assertEqual(len(schedules), 3)
+
+        for schedule in schedules:
+            self.assertEqual(schedule[0][0].id, "adam")
+
+        self.assertEqual(
+            {schedule[1][0].id for schedule in schedules},
+            {"adam", "barbora", "cyril"}
+        )
+
+    def test_weekly_shift_count_no_capacity(self):
+        shifts = [
+            Shift(date(2027, 1, 4), "day", 0),
+            Shift(date(2027, 1, 11), "day", 1)
+        ]
+
+        rules = [{
+            "type": "shift_count",
+            "doctors": ["adam"],
+            "period": "week",
+            "start_date": "2027-01-04",
+            "end_date": "2027-01-10",
+            "min": 1
+        }]
+
+        self.assertEqual(len(self.generate(shifts, rules)), 0)
+
+    def test_total_shift_count_no_matching_shifts(self):
+        shifts = [Shift(date(2027, 1, 11), "day", 1)]
+
+        rules = [{
+            "type": "shift_count",
+            "doctors": ["adam"],
+            "period": "total",
+            "start_date": "2027-01-04",
+            "end_date": "2027-01-10",
+            "min": 1
+        }]
+
+        self.assertEqual(len(self.generate(shifts, rules)), 0)
+
     def test_max_consecutive_days(self):
         shifts = [
             Shift(date(2027, 1, 4), "day", 1),

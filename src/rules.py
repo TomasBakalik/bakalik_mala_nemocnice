@@ -36,6 +36,9 @@ def is_valid_shift_count(shift, shifts, schedule, rule):
         if matches_shift(item, rule):
             indices.append(index)
 
+    if rule.get("period") == "week" and not indices:
+        return True
+
     remaining = sum(
         index >= len(schedule) and shifts[index].required_doctors > 0
         for index in indices
