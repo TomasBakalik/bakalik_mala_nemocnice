@@ -5,6 +5,7 @@ from src.configuration import load_config
 from src.validation import validate_config
 from src.parallel import ParallelPlanner
 from src.results import show_schedule
+from src.comparison import show_comparison
 
 
 MODE_NAMES = {
@@ -250,8 +251,14 @@ def show_configuration(planner, filename):
     print(f"Soubor: {filename}")
     print(f"Počet procesů: {planner.worker_count}")
     print(f"Režim: {MODE_NAMES[planner.mode]}")
-    print(f"Limit řešení: {planner.limit if planner.limit is not None else 'bez omezení'}")
-    print(f"Časový limit (s): {planner.timeout if planner.timeout is not None else 'bez omezení'}")
+    print(
+        f"Limit řešení: "
+        f"{planner.limit if planner.limit is not None else 'bez omezení'}"
+    )
+    print(
+        f"Časový limit (s): "
+        f"{planner.timeout if planner.timeout is not None else 'bez omezení'}"
+    )
     print(f"Limit ukládání: {planner.save_limit or 'všechny rozpisy'}")
 
     print(f"\n=== LÉKAŘI ({len(planner.doctors)}) ===")
@@ -310,6 +317,7 @@ def main():
             print("7. Zobrazit nalezený rozpis")
             print("8. Změnit konfiguraci")
             print("9. Zobrazit aktuální konfiguraci")
+            print("10. Porovnat dva rozpisy")
 
             choice = input("\nVyberte možnost: ").strip()
 
@@ -338,6 +346,18 @@ def main():
                         print("Konfigurace byla změněna.")
                 elif choice == "9":
                     show_configuration(planner, filename)
+                elif choice == "10":
+                    if planner.result_path is None:
+                        print("Zatím nejsou dostupné žádné výsledky.")
+                    else:
+                        first = read_integer("Číslo prvního rozpisu: ")
+                        second = read_integer("Číslo druhého rozpisu: ")
+
+                        show_comparison(
+                            planner.result_path,
+                            first,
+                            second
+                        )
                 else:
                     print("Neplatná možnost.")
 
