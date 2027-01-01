@@ -332,9 +332,3 @@ Pro rozsáhlé konfigurace je proto doporučeno využívat početní nebo časov
 Aplikace vyhodnocuje preference lékařů a rovnoměrnost vytíženosti, ale automaticky nevyhledává optimální rozpis.
 
 Aplikace vznikla jako školní projekt a používá modelová pravidla nemocničního plánování.
-
-## Vývoj projektu
-
-Projekt byl vytvářen postupně s využitím verzovacího systému Git.
-
-Při vývoji byla využita umělá inteligence jako pomocný nástroj pro návrh řešení, konzultace, tvorbu a úpravy zdrojového kódu a testování.
